@@ -1,0 +1,98 @@
+####################################################################
+#  登录管理接口测试（PPT 第34～50页 + TASK 01 统一响应改造）
+#  启动 ReggieApplication 后，用 IDEA 打开本文件，点左侧绿色箭头即可发送
+#
+#  TASK 01 三条规则（登录接口统一响应 Result）：
+#    正确账号   -> code 200
+#    错误密码   -> code 4001
+#    空用户名   -> code 400
+####################################################################
+
+@host = http://localhost:8080
+
+### 1. 员工登录 —— 账号密码正确（admin / 123456）
+# 期望：code=200，msg=成功，data 为 Employee 对象；Session 写入 employee=员工id
+POST {{host}}/employee/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "123456"
+}
+
+### 2. 员工登录 —— 错误密码（TASK 01 规则②）
+# 期望：code=4001，msg=用户名或密码错误
+POST {{host}}/employee/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "wrong"
+}
+
+### 2b. 员工登录 —— 空用户名（TASK 01 规则③）
+# 期望：code=400，msg=用户名不能为空
+POST {{host}}/employee/login
+Content-Type: application/json
+
+{
+  "username": "",
+  "password": "123456"
+}
+
+### 3. 员工退出 —— 清除 Session 中的 employee
+# 期望：code=200，data=退出成功
+POST {{host}}/employee/logout
+
+####################################################################
+#  练习 1：用户端随机验证码登录（统一响应 Result）
+#  发验证码后到 IDEA 控制台看【演示短信】日志取验证码
+####################################################################
+
+### 4. 用户端发送验证码
+# 期望：code=200，响应里没有验证码；控制台打印【演示短信】手机号 ... 的验证码是：xxxxxx
+POST {{host}}/user/sendMsg
+Content-Type: application/json
+
+{
+  "phone": "13800001111"
+}
+
+### 5. 用户端登录（把 code 换成控制台打印的验证码）
+# 期望：code=200，data 为 User 对象（首次登录自动注册）
+POST {{host}}/user/login
+Content-Type: application/json
+
+{
+  "phone": "13800001111",
+  "code": "123456"
+}
+
+### 6. 用户端退出
+# 期望：code=200，data=退出成功
+POST {{host}}/user/loginout
+
+####################################################################
+#  练习 2：员工登录失败次数限制
+#  注意：跑完下面 5 次错误登录后，admin 会被锁定 5 分钟
+####################################################################
+
+### 7. 连续发送 5 次错误密码（手动重复点 5 次绿色箭头）
+# 期望：前 5 次 code=4001，msg=用户名或密码错误
+POST {{host}}/employee/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "wrong"
+}
+
+### 8. 第 6 次用正确密码
+# 期望：code=4031，msg=账号已锁定，请 N 秒后再试
+POST {{host}}/employee/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "123456"
+}
