@@ -194,3 +194,54 @@ id 查不到时返回 `code=200, data=null`，不能 500。
 - 退出 → `code=1`，`data=退出成功`；退出后同一 Session 再访问受保护接口仍返回 `NOTLOGIN`。
 - 练习 1：发验证码响应无 `code`，控制台打印 `110285`；错误码 → `验证码不正确`；正确码 → `code=1` 并自动注册用户；重放 → `验证码已过期，请重新发送`。
 - 练习 2：`admin` 连续 5 次错密码后第 6 次正确密码 → `账号已锁定，请 300 秒后再试`；换其他账号不受影响；先错 3 次再成功登录后，再错 4 次仍能正确登录，证明成功已清零。
+
+## 九、TASK 03：列表按条件筛，也能全查（本次课堂作业）
+
+图片里两处 Controller 填空、三处 XML 填空已经填好并放进项目：
+
+**Controller（`EmployeeListController.java`）**
+
+```java
+@GetMapping("/employees")
+public Result<List<Employee>> list(
+        @RequestParam(required = false) String name,
+        @RequestParam(required = false) Integer status) {
+    return Result.success(employeeService.list(name, status));
+}
+```
+
+**XML（`EmployeeMapper.xml`）三处填空依次是**
+
+```xml
+<where>
+<if test="name != null and name != ''">
+</where>
+```
+
+完整 SQL：
+
+```xml
+<select id="list" resultType="com.itheima.reggie.entity.Employee">
+    select * from employee
+    <where>
+        <if test="name != null and name != ''">
+            and name like concat('%', #{name}, '%')
+        </if>
+        <if test="status != null">
+            and status = #{status}
+        </if>
+    </where>
+    order by id
+</select>
+```
+
+四种组合（先执行 `api.http` 第 1 条登录，保持 Session）：
+
+```text
+GET /employees                      -> 全部员工（实测 2 条：admin / wanggu）
+GET /employees?name=管理             -> 姓名包含“管理”，实测命中“管理员”
+GET /employees?status=1             -> 状态为 1，实测 2 条
+GET /employees?name=王股&status=1    -> 两个条件同时生效，实测命中“王股”
+```
+
+链路文件：`EmployeeListController.java` → `EmployeeService.list()` → `EmployeeServiceImpl.list()` → `EmployeeMapper.list()` → `EmployeeMapper.xml` 的 `<select id="list">`。

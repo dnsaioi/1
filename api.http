@@ -109,3 +109,22 @@ GET {{host}}/admin/employee/3
 ### 10. 按编号查不到 —— id=9999
 # 期望：code=200，data=null，不是 500
 GET {{host}}/admin/employee/9999
+
+####################################################################
+#  TASK 03：列表按条件筛，也能全查（GET /employees）
+#  注意：先执行第 1 条登录，保持同一个 Session 再点下面的绿色箭头。
+#  Controller 两处填空：@RequestParam(required = false)
+#  XML 三处填空：<where> / <if test="name != null and name != ''"> / </where>
+####################################################################
+
+### 11. 不传任何参数 —— 查全部
+GET {{host}}/employees
+
+### 12. 只传 name —— 姓名模糊匹配（管理 = 管理员）
+GET {{host}}/employees?name=管理
+
+### 13. 只传 status —— 状态等值匹配
+GET {{host}}/employees?status=1
+
+### 14. 两个都传 —— 两个条件同时生效（王股 + status=1）
+GET {{host}}/employees?name=王股&status=1
